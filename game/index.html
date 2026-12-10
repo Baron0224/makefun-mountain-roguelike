@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b1219; color: #e8eef2; font-family: "DejaVu Sans Mono", Consolas, monospace;
+         padding: 10px 14px; }
+  header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px; }
+  h1 { font-size: 27px; letter-spacing: 2px; color: #ffd97a; text-shadow: 0 2px 0 #5a3d00; }
+  header .sub { font-size: 14px; color: #9fb6c4; }
+  #banner { background: #7a1d12; color: #ffe9c9; font-size: 17px; font-weight: bold;
+            padding: 6px 12px; border-radius: 6px; margin-bottom: 6px; }
+  main { display: flex; gap: 14px; align-items: flex-start; }
+  .left { position: relative; }
+  #map { display: grid; grid-template-columns: repeat(42, 19px); grid-template-rows: repeat(27, 20px);
+         background: #101c26; border: 2px solid #2c4256; border-radius: 8px; padding: 4px; }
+  .cell { font-size: 18px; font-weight: bold; line-height: 20px; text-align: center; }
+  .cell.far { opacity: .72; }
+  .t-trail { color: #8fa5b3; } .t-grass { color: #5f8f5a; } .t-pine { color: #2e7d4f; }
+  .t-rock { color: #6b7c8c; } .t-scree { color: #c9a86a; } .t-ice { color: #aee6ff; background: #17384d; }
+  .t-dark { color: #b39ddb; background: #1d1430; } .t-mist { color: #9fe8c9; background: #123528; }
+  .t-chasm { color: #ffb74d; background: #2b1608; } .t-snow { color: #ffffff; }
+  .t-rubble { color: #ff8a65; background: #3a1c10; } .t-gate { color: #7CFC9A; background: #123d1e; }
+  .t-shrine { color: #ffd97a; } .t-relic { color: #ffe082; background: #4a3400; }
+  .t-gear { color: #4dd0e1; background: #0d2f38; }
+  .f-wolf { color: #ef9a9a; } .f-bandit { color: #ff7043; } .f-goat { color: #d7ccc8; }
+  .f-wraith { color: #ce93d8; } .f-beast { color: #ff1744; background: #3d0a14; }
+  .distracted { opacity: .45; }
+  .player { color: #111; background: #ffd54f; border-radius: 3px; }
+  #log { margin-top: 6px; background: #101c26; border: 1px solid #2c4256; border-radius: 6px;
+         padding: 6px 10px; font-size: 14.5px; line-height: 1.35; min-height: 74px; color: #cfe3ee; }
+  #credits { margin-top: 5px; font-size: 12.5px; color: #7e97a8; }
+  .right { width: 404px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+  #panel, #minimap, .box { background: #13202d; border: 1px solid #2c4256; border-radius: 8px; padding: 9px 12px; }
+  .p-row { font-size: 15px; line-height: 1.4; padding: 2px 0; border-bottom: 1px dashed #24394d; }
+  .p-row:last-child { border-bottom: none; }
+  .p-label { color: #ffd97a; font-weight: bold; font-size: 12.5px; letter-spacing: 1px; }
+  .seed { color: #4dd0e1; font-size: 17px; }
+  .phase { float: right; color: #9fe8c9; font-weight: bold; font-size: 13.5px; }
+  .quest b { color: #ffe082; font-size: 16.5px; }
+  .clue { color: #bfe3ff; font-style: italic; }
+  .done { color: #7CFC9A; font-weight: bold; }
+  .dim { color: #8fa5b3; font-size: 13px; }
+  .gear { font-size: 14px; line-height: 1.35; padding-left: 8px; }
+  .gear.have { color: #a7f3d0; } .gear.missing { color: #6d8291; }
+  .vitals { font-size: 15px; line-height: 1.5; }
+  .bar.hp { color: #ff8a80; } .bar.stam { color: #82b1ff; }
+  .mm-title { font-size: 12.5px; letter-spacing: 1px; color: #ffd97a; font-weight: bold; margin-bottom: 5px; }
+  .mm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .mm-cell { background: #0d1822; border: 1px solid #2c4256; border-radius: 5px; text-align: center;
+             font-size: 16px; font-weight: bold; padding: 2px 0; color: #6d8291; }
+  .mm-cell small { font-size: 13px; margin-left: 4px; color: #ffd97a; }
+  .mm-seen { color: #cfe3ee; }
+  .mm-here { background: #ffd54f; color: #111; border-color: #ffd54f; }
+  .mm-here small { color: #7a1d12; }
+  .legend { font-size: 13.5px; line-height: 1.55; color: #b9cdd9; }
+  .legend b { color: #ffd97a; }
+  .controls-box { margin-top: 6px; }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  #seed-input { width: 170px; flex: none; background: #0d1822; color: #4dd0e1; border: 1px solid #2c4256;
+                border-radius: 6px; font: inherit; font-size: 16px; padding: 7px 10px; }
+  #new-run { background: #ffd54f; color: #111; border: none; border-radius: 6px; font: inherit;
+             font-weight: bold; font-size: 15px; padding: 8px 14px; cursor: pointer; }
+  #pad { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  #pad button { background: #1a2c3d; color: #e8eef2; border: 1px solid #35526b; border-radius: 6px;
+                font: inherit; font-size: 15px; padding: 7px 0; cursor: pointer; }
+  #pad button:hover, .opt:hover { background: #24405a; }
+  #encounter { position: absolute; left: 18px; right: 18px; bottom: 100px; z-index: 5;
+               background: rgba(24, 10, 8, .96); border: 2px solid #ff7043; border-radius: 10px;
+               padding: 12px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  .enc-title { font-size: 20px; font-weight: bold; color: #ffb74d; }
+  .enc-note { font-size: 15.5px; color: #ffe0b2; margin: 4px 0 9px; }
+  .enc-opts { display: flex; flex-direction: column; gap: 6px; }
+  .opt { text-align: left; background: #2b1608; color: #fff3e0; border: 1px solid #ff7043;
+         border-radius: 7px; font: inherit; padding: 8px 12px; cursor: pointer; }
+  .opt b { font-size: 16.5px; color: #ffd97a; }
+  .opt span { display: block; font-size: 14px; color: #ffccbc; margin-top: 2px; }
+  .enc-foot { font-size: 13px; color: #bcaaa4; margin-top: 8px; }
+  #overlay { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center;
+             justify-content: center; background: rgba(4, 8, 12, .55); }
+  #overlay[hidden] { display: none; }
+  .end-card { background: #13202d; border: 3px solid #ffd54f; border-radius: 14px;
+              padding: 22px 36px; text-align: center; max-width: 600px; }
+  .end-card.dead { border-color: #ff5252; }
+  .end-art { white-space: pre; font-size: 20px; color: #ffd97a; line-height: 1.25; margin-bottom: 8px; }
+  .end-card h2 { font-size: 26px; letter-spacing: 1px; color: #ffe082; margin-bottom: 8px; }
+  .end-line { font-size: 16px; line-height: 1.45; margin-bottom: 12px; }
+  .end-stats { margin: 0 auto 12px; border-collapse: collapse; font-size: 16px; text-align: left; }
+  .end-stats td { padding: 3px 14px; border-bottom: 1px dashed #2c4256; }
+  .end-stats td:first-child { color: #ffd97a; font-weight: bold; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WHEN THE MOUNTAIN CALLS</h1>
+  <span class="sub">an ASCII roguelike · nine regions up, one quest, and the pass changes on the way home</span>
+</header>
+<div id="banner" hidden></div>
+<main>
+  <div class="left">
+    <div id="map" aria-label="ASCII map of the mountain pass"></div>
+    <div id="encounter" hidden></div>
+    <div id="log"></div>
+    <div id="credits"></div>
+    <div class="box controls-box">
+      <div class="controls">
+        <input id="seed-input" aria-label="Seed" spellcheck="false">
+        <button id="new-run">↻ New Run</button>
+      </div>
+      <div id="pad" style="margin-top:8px">
+        <button data-act="left">← A</button><button data-act="up">↑ W</button>
+        <button data-act="down">↓ S</button><button data-act="right">→ D</button>
+        <button data-act="wait">. rest</button><button data-act="eat">R eat</button>
+        <button data-act="c1">1 strike</button><button data-act="c2">2 shove</button>
+      </div>
+      <div class="dim" style="margin-top:6px">Keys: arrows/WASD · 1–3 choice · . rest · R eat · N new run. Same seed = same mountain.</div>
+    </div>
+  </div>
+  <div class="right">
+    <div id="panel"></div>
+    <div id="minimap"></div>
+    <div class="box legend">
+      <b>LEGEND</b> @ you · &gt; gate · ★ quest · ^ rock · T pine · : scree · = ice (crampons c) ·
+      _ chasm (rope r) · % dark (lantern l) · ~ curse mist (ward v) · / beast-spear ·
+      w wolf · b bandit · g goat · s wraith · B beast · # avalanche
+    </div>
+  </div>
+</main>
+<div id="overlay" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
